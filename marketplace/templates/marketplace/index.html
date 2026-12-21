@@ -1,0 +1,82 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}Каталог товарів — Kramnytsia{% endblock %}
+
+{% block content %}
+<div class="marketplace-layout">
+  <aside class="sidebar">
+    <h2>Категорії товарів</h2>
+    <ul class="category-list">
+      <li>
+        <a href="{% url 'home' %}" class="{% if not active_category %}active{% endif %}">
+          <span>Усі оголошення</span>
+        </a>
+      </li>
+      {% for cat in categories %}
+      <li>
+        <a
+          href="{% url 'home' %}?category={{ cat.slug }}"
+          class="{% if active_category == cat.slug %}active{% endif %}"
+        >
+          <span>{{ cat.name }}</span>
+          <span class="category-count">{{ cat.active_listings_count }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </aside>
+
+  <section>
+    <div class="toolbar">
+      <h1>Активні оголошення ({{ page_obj.paginator.count }})</h1>
+      <div class="sort-links">
+        <span>Сортування:</span>
+        <a href="?sort=-created_at{% if active_category %}&category={{ active_category }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="{% if sort_by == '-created_at' %}active{% endif %}">Новіші</a>
+        <a href="?sort=price{% if active_category %}&category={{ active_category }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="{% if sort_by == 'price' %}active{% endif %}">Від дешевших</a>
+        <a href="?sort=-price{% if active_category %}&category={{ active_category }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="{% if sort_by == '-price' %}active{% endif %}">Від дорожчих</a>
+      </div>
+    </div>
+
+    <div class="product-grid">
+      {% for item in page_obj %}
+      <article class="product-card">
+        <div>
+          <a href="{% url 'listing-detail-page' item.id %}" class="product-thumb">
+            {% if item.image_path %}
+              <img src="/api/listings/{{ item.id }}/image" alt="{{ item.title }}" />
+            {% else %}
+              <span>Фото: {{ item.category.name }}</span>
+            {% endif %}
+          </a>
+          <div class="product-meta">{{ item.category.name }} · {{ item.city }}</div>
+          <a href="{% url 'listing-detail-page' item.id %}">
+            <h2 class="product-title">{{ item.title }}</h2>
+          </a>
+        </div>
+        <div>
+          <div class="product-price">{{ item.price }} ₴</div>
+          <div class="card-actions">
+            <span>Продавець: {{ item.seller.full_name }}</span>
+            <a href="{% url 'listing-detail-page' item.id %}" class="btn-outline">Детальніше</a>
+          </div>
+        </div>
+      </article>
+      {% empty %}
+      <p>За вашим запитом оголошень поки не знайдено.</p>
+      {% endfor %}
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&sort={{ sort_by }}{% if active_category %}&category={{ active_category }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Назад</a>
+      {% endif %}
+      <span class="current">Сторінка {{ page_obj.number }} з {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&sort={{ sort_by }}{% if active_category %}&category={{ active_category }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Далі</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

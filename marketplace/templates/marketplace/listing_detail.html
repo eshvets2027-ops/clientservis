@@ -1,0 +1,119 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}{{ listing.title }} — Kramnytsia{% endblock %}
+
+{% block content %}
+<div class="detail-card">
+  <div class="product-thumb" style="aspect-ratio: 4/3;">
+    {% if listing.image_path %}
+      <img src="/api/listings/{{ listing.id }}/image" alt="{{ listing.title }}" />
+    {% else %}
+      <span>Фото товару ще не завантажено</span>
+    {% endif %}
+  </div>
+  <div>
+    <div class="product-meta">
+      {{ listing.category.name }} · {{ listing.city }}
+    </div>
+    <h1>{{ listing.title }}</h1>
+    <div class="detail-price">{{ listing.price }} ₴</div>
+    <p style="margin-bottom: 16px;">{{ listing.description }}</p>
+    <p class="product-meta">
+      Продавець: <strong>{{ listing.seller.full_name }}</strong> · Статус: {{ listing.get_status_display }}
+    </p>
+    <div style="margin-top: 20px;">
+      <a href="{% url 'home' %}" class="btn-outline">Повернутися до каталогу</a>
+      <button id="favorite-button" type="button" class="btn-primary">Додати в обране</button>
+    </div>
+  </div>
+</div>
+
+<section class="chat-box">
+  <h2 style="margin-bottom: 12px; font-size: 18px;">Повідомлення з продавцем</h2>
+  {% for msg in messages_list %}
+    <div class="chat-message">
+      <strong>{{ msg.sender.full_name }}:</strong> {{ msg.body }}
+      <span class="product-meta"> · {{ msg.created_at|date:"d.m.Y H:i" }}</span>
+    </div>
+  {% empty %}
+    <p class="product-meta">Повідомлень поки немає.</p>
+  {% endfor %}
+  <form id="message-form" style="margin-top: 12px;">
+    <div class="form-group">
+      <label for="message-body">Написати продавцю</label>
+      <input id="message-body" name="body" minlength="1" maxlength="2000" required />
+    </div>
+    <button class="btn-outline" type="submit">Надіслати</button>
+  </form>
+  <div id="listing-action-error" class="product-meta" style="color:#b42318;"></div>
+</section>
+<script>
+const listingId = {{ listing.id }};
+let isFavorite = false;
+
+async function authorizedRequest(url, options = {}) {
+  const token = localStorage.getItem("marketplace_access");
+  if (!token) {
+    window.location.href = "/login/";
+    throw new Error("Потрібен вхід");
+  }
+  options.headers = {"Authorization": "Bearer " + token, ...(options.headers || {})};
+  return fetch(url, options);
+}
+
+async function syncFavoriteState() {
+  const token = localStorage.getItem("marketplace_access");
+  if (!token) return;
+  const response = await fetch("/api/favorites", {
+    headers: {"Authorization": "Bearer " + token},
+  });
+  if (!response.ok) return;
+  const favorites = await response.json();
+  isFavorite = favorites.some((favorite) => favorite.listing.id === listingId);
+  document.getElementById("favorite-button").textContent =
+    isFavorite ? "Видалити з обраного" : "Додати в обране";
+}
+
+document.getElementById("favorite-button").addEventListener("click", async () => {
+  try {
+    const response = isFavorite
+      ? await authorizedRequest(`/api/favorites/${listingId}`, {method: "DELETE"})
+      : await authorizedRequest("/api/favorites", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({listing_id: listingId}),
+        });
+    if (!response.ok) {
+      let detail = "Не вдалося змінити обране";
+      try { detail = (await response.json()).detail || detail; } catch (_) {}
+      throw new Error(detail);
+    }
+    isFavorite = !isFavorite;
+    document.getElementById("favorite-button").textContent =
+      isFavorite ? "Видалити з обраного" : "Додати в обране";
+  } catch (error) {
+    document.getElementById("listing-action-error").textContent = error.message;
+  }
+});
+
+document.getElementById("message-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const form = new FormData(event.currentTarget);
+    const response = await authorizedRequest("/api/listings/" + listingId + "/messages", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({body: form.get("body")}),
+    });
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.detail || "Не вдалося надіслати повідомлення");
+    }
+    window.location.reload();
+  } catch (error) {
+    document.getElementById("listing-action-error").textContent = error.message;
+  }
+});
+syncFavoriteState();
+</script>
+{% endblock %}

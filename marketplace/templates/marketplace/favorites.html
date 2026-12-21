@@ -1,0 +1,68 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}Обране — Kramnytsia{% endblock %}
+
+{% block content %}
+<div class="chat-box" style="margin-top: 24px;">
+  <h1 style="margin-bottom: 16px;">Моє обране</h1>
+  <div id="favorites-list" class="product-grid"></div>
+  <p id="favorites-message" class="product-meta"></p>
+</div>
+
+<script>
+async function loadFavorites() {
+  const token = localStorage.getItem("marketplace_access");
+  if (!token) {
+    window.location.href = "/login/";
+    return;
+  }
+
+  const response = await fetch("/api/favorites", {
+    headers: {"Authorization": "Bearer " + token},
+  });
+  if (!response.ok) {
+    document.getElementById("favorites-message").textContent = "Не вдалося завантажити обране.";
+    return;
+  }
+
+  const favorites = await response.json();
+  const container = document.getElementById("favorites-list");
+  if (!favorites.length) {
+    document.getElementById("favorites-message").textContent = "Список обраного порожній.";
+    return;
+  }
+
+  for (const favorite of favorites) {
+    const listing = favorite.listing;
+    const card = document.createElement("article");
+    card.className = "product-card";
+    card.innerHTML = `
+      <div>
+        <a href="/listings/${listing.id}/" class="product-thumb">
+          ${listing.image_url ? `<img src="${listing.image_url}" alt="${listing.title}" />` : `<span>Фото товару</span>`}
+        </a>
+        <div class="product-meta">${listing.category.name} · ${listing.city}</div>
+        <a href="/listings/${listing.id}/"><h2 class="product-title">${listing.title}</h2></a>
+      </div>
+      <div>
+        <div class="product-price">${listing.price} ₴</div>
+        <button type="button" class="btn-outline" data-listing-id="${listing.id}">Видалити з обраного</button>
+      </div>`;
+    container.appendChild(card);
+  }
+
+  container.addEventListener("click", async (event) => {
+    const button = event.target.closest("button[data-listing-id]");
+    if (!button) return;
+    const listingId = button.dataset.listingId;
+    const deleted = await fetch(`/api/favorites/${listingId}`, {
+      method: "DELETE",
+      headers: {"Authorization": "Bearer " + token},
+    });
+    if (deleted.ok) button.closest(".product-card").remove();
+  });
+}
+
+loadFavorites();
+</script>
+{% endblock %}

@@ -1,0 +1,128 @@
+{
+  "categories": [
+    {
+      "name": "Ноутбуки та комп'ютери",
+      "slug": "laptops",
+      "description": "Ультрабуки, робочі станції та аксесуари"
+    },
+    {
+      "name": "Смартфони та гаджети",
+      "slug": "smartphones",
+      "description": "Флагманські смартфони, годинники та планшети"
+    },
+    {
+      "name": "Аудіо та навушники",
+      "slug": "audio",
+      "description": "Бездротові навушники з активним шумозаглушенням"
+    },
+    {
+      "name": "Побутова техніка",
+      "slug": "appliances",
+      "description": "Кавоварки, кліматична техніка для дому"
+    },
+    {
+      "name": "Периферія та офіс",
+      "slug": "peripherals",
+      "description": "Механічні клавіатури, монітори та миші"
+    }
+  ],
+  "users": [
+    {
+      "email": "admin@kramnytsia.ua",
+      "full_name": "Швець Єлизавета Олександрівна (Адмін)",
+      "role": "admin"
+    },
+    {
+      "email": "seller@kramnytsia.ua",
+      "full_name": "Максим Дорошенко (Продавець)",
+      "role": "seller"
+    },
+    {
+      "email": "buyer@kramnytsia.ua",
+      "full_name": "Ірина Мельник (Покупець)",
+      "role": "buyer"
+    }
+  ],
+  "listings": [
+    {
+      "title": "Ультрабук ProBook 14 Silver (16GB / 512GB SSD)",
+      "description": "Легкий алюмінієвий ноутбук для навчання та розробки. Стан нового, батарея тримає до 12 годин, повний комплект із коробкою.",
+      "price": "32499.00",
+      "city": "Київ",
+      "latitude": 50.4501,
+      "longitude": 30.5234,
+      "category_slug": "laptops",
+      "seller_email": "seller@kramnytsia.ua",
+      "status": "active"
+    },
+    {
+      "title": "Бездротові навушники Studio ANC Matte Black",
+      "description": "Повнорозмірні навушники з активним шумозаглушенням, Bluetooth 5.3 та до 35 годин автономності. Зручні амбушури з екошкіри.",
+      "price": "7890.00",
+      "city": "Львів",
+      "latitude": 49.8397,
+      "longitude": 24.0297,
+      "category_slug": "audio",
+      "seller_email": "seller@kramnytsia.ua",
+      "status": "active"
+    },
+    {
+      "title": "Еспресо-кавоварка Mira Barista Steel",
+      "description": "Ріжкова кавоварка з нержавіючої сталі, тиск 15 бар, вбудований манометр і капучинатор для ідеальної пінки.",
+      "price": "14950.00",
+      "city": "Одеса",
+      "latitude": 46.4825,
+      "longitude": 30.7233,
+      "category_slug": "appliances",
+      "seller_email": "seller@kramnytsia.ua",
+      "status": "active"
+    },
+    {
+      "title": "Смартфон Aether Pro Titanium 256GB",
+      "description": "Титановий корпус, OLED-дисплей 120 Гц, потрійна камера 48 Мп. Офіційна гарантія ще 10 місяців.",
+      "price": "41200.00",
+      "city": "Дніпро",
+      "latitude": 48.4647,
+      "longitude": 35.0462,
+      "category_slug": "smartphones",
+      "seller_email": "seller@kramnytsia.ua",
+      "status": "active"
+    },
+    {
+      "title": "Механічна клавіатура KeyCraft 75% Emerald",
+      "description": "Компактна бездротова клавіатура з гарячою заміною перемикачів, металевим ролером гучності та підсвіткою.",
+      "price": "3650.00",
+      "city": "Харків",
+      "latitude": 49.9935,
+      "longitude": 36.2304,
+      "category_slug": "peripherals",
+      "seller_email": "seller@kramnytsia.ua",
+      "status": "active"
+    },
+    {
+      "title": "Монітор ViewSharp 27 IPS 4K USB-C",
+      "description": "Чіткий 4K дисплей для дизайну та програмування з подачею живлення 65W по одному кабелю USB-C.",
+      "price": "16400.00",
+      "city": "Вінниця",
+      "latitude": 49.2331,
+      "longitude": 28.4682,
+      "category_slug": "peripherals",
+      "seller_email": "seller@kramnytsia.ua",
+      "status": "active"
+    }
+  ],
+  "messages": [
+    {
+      "listing_index": 0,
+      "sender_email": "buyer@kramnytsia.ua",
+      "receiver_email": "seller@kramnytsia.ua",
+      "body": "Доброго дня! Підкажіть, будь ласка, скільки циклів перезарядки у батареї ультрабука?"
+    },
+    {
+      "listing_index": 0,
+      "sender_email": "seller@kramnytsia.ua",
+      "receiver_email": "buyer@kramnytsia.ua",
+      "body": "Вітаю! 38 циклів, ємність батареї 98%. Можу надіслати скріншот у разі потреби."
+    }
+  ]
+}

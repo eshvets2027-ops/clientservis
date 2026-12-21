@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Kramnytsia — Маркетплейс оголошень{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'marketplace/css/style.css' %}" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-row">
+      <a href="{% url 'home' %}" class="brand-logo">Kramnytsia<span>.</span></a>
+
+      <form action="{% url 'home' %}" method="get" class="search-form">
+        <input
+          type="text"
+          name="q"
+          value="{{ search_query|default:'' }}"
+          placeholder="Я шукаю ноутбук, смартфон, кавоварку..."
+        />
+        <button type="submit">Знайти</button>
+      </form>
+
+      <nav class="header-nav">
+        <a href="{% url 'home' %}">Каталог</a>
+        <a href="{% url 'favorites-page' %}" id="favorites-nav">Обране</a>
+        <a href="{% url 'seller-dashboard' %}">Продати товар</a>
+        <a id="auth-nav" href="{% url 'auth-page' %}" class="btn-primary">Увійти</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Kramnytsia · Платформа оголошень
+    </div>
+  </footer>
+  <script>
+  (() => {
+    const userRaw = localStorage.getItem("marketplace_user");
+    const authNav = document.getElementById("auth-nav");
+    if (userRaw && authNav) {
+      const user = JSON.parse(userRaw);
+      authNav.textContent = "Вийти (" + user.full_name + ")";
+      authNav.href = "#";
+      authNav.addEventListener("click", (event) => {
+        event.preventDefault();
+        localStorage.removeItem("marketplace_access");
+        localStorage.removeItem("marketplace_refresh");
+        localStorage.removeItem("marketplace_user");
+        window.location.href = "/";
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

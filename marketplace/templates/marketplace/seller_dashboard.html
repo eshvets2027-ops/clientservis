@@ -1,0 +1,257 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}Кабінет продавця — Kramnytsia{% endblock %}
+
+{% block content %}
+<div class="chat-box" style="margin-top: 24px;">
+  <h1 style="margin-bottom: 12px;">Мої оголошення</h1>
+  <p class="product-meta" style="margin-bottom: 20px;">
+    Окремий перелік товарів поточного користувача.
+  </p>
+  <form id="create-listing-form" style="margin-bottom: 24px;">
+    <div class="form-group"><label for="listing-title">Назва</label><input id="listing-title" name="title" minlength="3" required /></div>
+    <div class="form-group"><label for="listing-description">Опис</label><textarea id="listing-description" name="description" minlength="10" required></textarea></div>
+    <div class="form-group"><label for="listing-price">Ціна, грн</label><input id="listing-price" name="price" type="number" min="1" step="0.01" required /></div>
+    <div class="form-group"><label for="listing-city">Місто</label><input id="listing-city" name="city" minlength="2" required /></div>
+    <div class="form-group"><label for="listing-category">Категорія</label>
+      <select id="listing-category" name="category_id" required>
+        {% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="listing-image">Фото товару (необов’язково)</label>
+      <input
+        id="listing-image"
+        name="image"
+        type="file"
+        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+      />
+      <span class="product-meta">JPG, PNG або WEBP, максимум {{ max_upload_image_mb }} МБ</span>
+    </div>
+    <button class="btn-primary" type="submit">Додати товар на продаж</button>
+  </form>
+  <div id="listing-create-error" class="product-meta" style="color:#b42318;"></div>
+
+  <div id="admin-all-listings" style="display:none; margin-bottom:24px;">
+    <h2 style="margin-bottom:12px;">Всі товари (адмін)</h2>
+  </div>
+
+  <table id="listings-table" style="width: 100%; border-collapse: collapse; font-size: 14px;">
+    <thead>
+      <tr style="border-bottom: 2px solid var(--border); text-align: left;">
+        <th style="padding: 8px;">№</th>
+        <th style="padding: 8px;">Назва</th>
+        <th style="padding: 8px;">Категорія</th>
+        <th style="padding: 8px;">Місто</th>
+        <th style="padding: 8px;">Ціна</th>
+        <th style="padding: 8px;">Статус</th>
+        <th style="padding: 8px;">Дія</th>
+      </tr>
+    </thead>
+    <tbody id="listings-body"></tbody>
+  </table>
+</div>
+<script>
+async function loadMyListings() {
+  const token = localStorage.getItem("marketplace_access");
+  if (!token) {
+    window.location.href = "/login/";
+    return;
+  }
+
+  const meResponse = await fetch("/api/auth/me", {
+    headers: {"Authorization": "Bearer " + token},
+  });
+  if (!meResponse.ok) {
+    window.location.href = "/login/";
+    return;
+  }
+  const me = await meResponse.json();
+
+  const body = document.getElementById("listings-body");
+  const mineResponse = await fetch("/api/listings?mine=1&status=all&page_size=100", {
+    headers: {"Authorization": "Bearer " + token},
+  });
+  const mineData = await mineResponse.json();
+  body.innerHTML = "";
+  for (const item of mineData.results || []) {
+    body.appendChild(makeListingRow(item, me.role));
+  }
+
+  if (me.role === "admin") {
+    const allPanel = document.getElementById("admin-all-listings");
+    allPanel.style.display = "block";
+    const allResponse = await fetch("/api/listings?status=all&page_size=100", {
+      headers: {"Authorization": "Bearer " + token},
+    });
+    const allData = await allResponse.json();
+    const table = document.createElement("table");
+    table.style.cssText = "width:100%;border-collapse:collapse;font-size:14px;";
+    table.innerHTML = `<thead><tr><th style="padding:8px;text-align:left">№</th><th style="padding:8px;text-align:left">Назва</th><th style="padding:8px;text-align:left">Продавець</th><th style="padding:8px;text-align:left">Статус</th><th style="padding:8px;text-align:left">Дія</th></tr></thead><tbody></tbody>`;
+    allPanel.appendChild(table);
+    const allBody = table.querySelector("tbody");
+    for (const item of allData.results || []) {
+      allBody.appendChild(makeListingRow(item, "admin", true));
+    }
+  }
+}
+
+function makeListingRow(item, role, showSeller = false) {
+  const row = document.createElement("tr");
+  row.style.borderBottom = "1px solid var(--border)";
+  row.innerHTML = `
+    <td style="padding:8px;">#${item.id}</td>
+    <td style="padding:8px;"><a href="/listings/${item.id}/">${escapeHtml(item.title)}</a></td>
+    ${showSeller ? `<td style="padding:8px;">${escapeHtml(item.seller.full_name)}</td>` : `<td style="padding:8px;">${escapeHtml(item.category.name)}</td>`}
+    ${showSeller ? "" : `<td style="padding:8px;">${escapeHtml(item.city)}</td><td style="padding:8px;">${item.price} ₴</td>`}
+    <td style="padding:8px;">${escapeHtml(item.status)}</td>
+    <td style="padding:8px;">
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-image-listing="${item.id}" />
+        <button type="button" class="btn-outline" data-upload-image="${item.id}">Додати/замінити фото</button>
+        <button type="button" class="btn-outline" data-delete-listing="${item.id}">Видалити</button>
+      </div>
+    </td>`;
+  return row;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;",
+  })[char]);
+}
+
+document.getElementById("create-listing-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const token = localStorage.getItem("marketplace_access");
+  if (!token) {
+    window.location.href = "/login/";
+    return;
+  }
+  const form = new FormData(event.currentTarget);
+  const imageFile = form.get("image");
+  if (imageFile && imageFile.size > 0) {
+    if (imageFile.size > Number("{{ max_upload_image_mb }}") * 1024 * 1024) {
+      document.getElementById("listing-create-error").textContent =
+        "Розмір фото перевищує {{ max_upload_image_mb }} МБ.";
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(imageFile.type)) {
+      document.getElementById("listing-create-error").textContent =
+        "Дозволені формати фото: JPG, PNG або WEBP.";
+      return;
+    }
+  }
+
+  const payload = {
+    title: form.get("title"),
+    description: form.get("description"),
+    price: String(form.get("price")),
+    city: form.get("city"),
+    category_id: Number(form.get("category_id")),
+  };
+  payload.category_id = Number(payload.category_id);
+  payload.price = String(payload.price);
+  const response = await fetch("/api/listings", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    document.getElementById("listing-create-error").textContent = data.detail || "Не вдалося додати товар";
+    return;
+  }
+
+  if (imageFile && imageFile.size > 0) {
+    const imageForm = new FormData();
+    imageForm.append("image", imageFile);
+    const imageResponse = await fetch(`/api/listings/${data.listing.id}/image`, {
+      method: "POST",
+      headers: {"Authorization": "Bearer " + token},
+      body: imageForm,
+    });
+    if (!imageResponse.ok) {
+      const imageData = await imageResponse.json();
+      document.getElementById("listing-create-error").textContent =
+        `Товар створено, але фото не завантажено: ${imageData.detail || "невідома помилка"}`;
+      return;
+    }
+  }
+  window.location.reload();
+});
+
+async function deleteListing(button) {
+  const token = localStorage.getItem("marketplace_access");
+  const meResponse = await fetch("/api/auth/me", {
+    headers: {"Authorization": "Bearer " + token},
+  });
+  const me = meResponse.ok ? await meResponse.json() : null;
+  let reason = "";
+  if (me && me.role === "admin") {
+    reason = window.prompt("Причина видалення оголошення:");
+    if (!reason || !reason.trim()) return;
+  }
+
+  const response = await fetch(`/api/listings/${button.dataset.deleteListing}`, {
+    method: "DELETE",
+    headers: {
+      "Authorization": "Bearer " + token,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({reason: reason}),
+  });
+  if (!response.ok) {
+    const data = await response.json();
+    alert(data.detail || "Не вдалося видалити товар");
+    return;
+  }
+  button.closest("tr").remove();
+}
+
+document.addEventListener("click", (event) => {
+  const deleteButton = event.target.closest("button[data-delete-listing]");
+  if (deleteButton) deleteListing(deleteButton);
+
+  const uploadButton = event.target.closest("button[data-upload-image]");
+  if (uploadButton) uploadListingImage(uploadButton);
+});
+
+async function uploadListingImage(button) {
+  const listingId = button.dataset.uploadImage;
+  const fileInput = document.querySelector(`input[data-image-listing="${listingId}"]`);
+  const file = fileInput && fileInput.files[0];
+  if (!file) {
+    alert("Оберіть файл зображення.");
+    return;
+  }
+  if (file.size > Number("{{ max_upload_image_mb }}") * 1024 * 1024) {
+    alert("Розмір фото перевищує {{ max_upload_image_mb }} МБ.");
+    return;
+  }
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    alert("Дозволені формати: JPG, PNG або WEBP.");
+    return;
+  }
+
+  const token = localStorage.getItem("marketplace_access");
+  const formData = new FormData();
+  formData.append("image", file);
+  const response = await fetch(`/api/listings/${listingId}/image`, {
+    method: "POST",
+    headers: {"Authorization": "Bearer " + token},
+    body: formData,
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    alert(data.detail || "Не вдалося завантажити фото");
+    return;
+  }
+  alert("Фото товару успішно завантажено.");
+  window.location.reload();
+}
+
+loadMyListings();
+</script>
+{% endblock %}
